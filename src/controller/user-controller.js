@@ -6,19 +6,24 @@ const getAllUser = async (req, res) => {
     try{
     const [data] = await UserModel.getAllUsers();
 
-    res.status(200).json({ 
-        message: "Get all users",
-        data: data
-    });
-
+        
     if(data.length === 0) {
-        res.status(404).json({
+        return res.status(404).json({
+            success: false,
             message: "No users found"
         })
     }
 
+    return res.status(200).json({ 
+        success: true,
+        message: "Get all users",
+        data: data
+    });
+
+
     }catch(err){
-        res.status(500).json({
+        return res.status(500).json({
+            success: false,
             message: "Error while getting all users",
             error: err.message
         })
@@ -33,28 +38,55 @@ const loginUser = async (req, res) =>{
 
   const { email, password } = req.body;
 
-  try {
 
-    await UserModel.loginUser(email, password);
-
-    res.status(200).json({
-      message: "Login user successfully",
-      data: {
-        email,
-        password
-      }
-    });
-
-    if(!email || !password) {
-      res.status(400).json({
+  if(!email || !password) {
+      return res.status(400).json({
+        success: false,
         message: "Email and password are required",
 
       });
     }
+
+  try {
+
+    const [rows] = await UserModel.loginUser(email, password);
+
+
+    if(rows.length === 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    const user = rows[0];
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Login user successfully",
+      data: { 
+        id: user.id_user,
+        name: user.name,
+        email: user.email,
+        address: user.address
+      }
+    });
+
+    
     
 
   }catch(err){
-    res.status(500).json({
+    return res.status(500).json({
+      success: false,
       message: "Error while logging in user",
       error: err.message
     })
@@ -64,33 +96,39 @@ const loginUser = async (req, res) =>{
 
 const createUser = async (req, res) => {
 
-  const  { name, email, password } = req.body;
+  const  { name, email, password, address } = req.body;
 
-  try {
-    
-    //cek validasi inputan
-    if(!name || !email || !password) {
-      res.status(400).json({
+
+ //cek validasi inputan
+    if(!name || !email || !password || !address) {
+      return res.status(400).json({
         success: false,
-        message: "Name, email, and password are required"
+        message: "Name, email, password, and address are required"
       });
     }
 
-
+  try {
+    
+  
     const hashedPassword = await bcrypt.hash(password, 10);
 
-     await UserModel.createNewUser({ name, email, password: hashedPassword });
+     await UserModel.createNewUser({ name, email, password: hashedPassword, address });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Create a new user",
-      data: { name, email, password: hashedPassword }
+      data: { 
+        name, 
+        email, 
+        password: hashedPassword,
+        address
+      }
     });
 
 
   } catch (err) {
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Error while creating a new user",
       error: err.message
@@ -104,7 +142,7 @@ const updateUser = async (req, res) => {
     const { id, name, email, address } = req.body;
 
      if(!id) {
-        res.status(400).json({
+        return res.status(400).json({
           success: false,
           message: "User ID is required"
         });
@@ -113,10 +151,10 @@ const updateUser = async (req, res) => {
     try {
 
         await UserModel.updateUser({ name, email, address }, id);
-        res.status(200).json({
-        success: true,  
-        message: "Update user successfully",
-        data: {
+        return res.status(200).json({
+          success: true,
+          message: "Update user successfully",
+          data: {
             id,
             name,
             email,
@@ -127,7 +165,7 @@ const updateUser = async (req, res) => {
      
 
     } catch(err){
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: "Error while updating user",
         error: err.message
@@ -142,7 +180,8 @@ const deleteUser = async (req, res) => {
   const {id} = req.body;
 
    if(!id) {
-      res.status(400).json({
+      return res.status(400).json({
+        success: false,
         message: "User ID is required"
       });
     }
@@ -152,7 +191,8 @@ const deleteUser = async (req, res) => {
 
     await UserModel.deleteUser(id);
 
-    res.json({
+    return res.status(200).json({
+      success: true,
       message: "Delete user successfully",
       data: {
         id
@@ -161,7 +201,8 @@ const deleteUser = async (req, res) => {
 
    
   }catch(err){
-    res.status(500).json({
+    return res.status(500).json({
+      success: false,
       message: "Error while deleting user",
       error: err.message
     });

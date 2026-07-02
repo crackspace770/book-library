@@ -8,19 +8,29 @@ const getAllUsers = () =>{
 
 }
 
-const loginUser = (email, password) => {
-  const SQLQuery = `SELECT * FROM users WHERE email = '${email}' AND password = '${password}'`;
-  return dbPool.execute(SQLQuery);
-}
+const loginUser = (email) => {
+  const SQLQuery = `
+    SELECT * FROM users
+    WHERE email = ?
+  `;
 
-const createNewUser = (body) =>{
-  const SQLQuery = `INSERT INTO users (name, email, password, address) 
-                    VALUES('${body.name}', 
-                    '${body.email}', 
-                    '${body.password}', 
-                    '${body.address}')`; 
+  return dbPool.execute(SQLQuery, [email]);
+};
 
-  return dbPool.execute(SQLQuery); 
+const createNewUser = (body) => {
+
+    const SQLQuery = `
+        INSERT INTO users
+        (name, email, password, address)
+        VALUES (?, ?, ?, ?)
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        body.name,
+        body.email,
+        body.password,
+        body.address
+    ]);
 }
 
 const updateUser = (body, idUser) => {
