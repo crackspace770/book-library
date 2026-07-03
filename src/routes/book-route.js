@@ -5,17 +5,13 @@ const router = express.Router();
 
 router.get("/all-books", BookController.getAllBook);
 
+router.post("/book-detail", BookController.getBookById);
+
 router.post("/add-book", BookController.addBook);
 
-// router.post("/add-publisher", BookController.addPublisher);
-// router.get("/all-publishers", BookController.getPublisher);
+router.post("/update-book", BookController.updateBook);
 
-// router.get("/all-genres", BookController.getGenres);
+router.post("/get-books-by-publisher", BookController.getBookByPublisher);
 
-// router.get("/all-authors", BookController.getBookAuthor);
-
-// router.post("/add-author", BookController.addAuthor);
-
-// router.post("/add-genre", BookController.addGenre);
 
 module.exports = router;

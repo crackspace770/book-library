@@ -4,7 +4,15 @@ const dbPool = require("../config/database.js");
 //publisher
 const getPublisher = () => {
 
-    const SQLQuery = 'SELECT * FROM publisher';
+    const SQLQuery = `
+    SELECT 
+        id_publisher,
+        code_publisher,
+        name_publisher
+    FROM publisher
+    ORDER BY id_publisher ASC;
+    `;
+    
 
     return dbPool.execute(SQLQuery);
 }
@@ -51,7 +59,14 @@ const getPublisherByName = (name) => {
 
 const getGenres = () =>{
 
-    const SQLQuery = 'SELECT * FROM genre';
+    const SQLQuery = `
+    SELECT 
+         genre_id,
+        code_genre,
+        name_genre
+    FROM genre
+    ORDER BY genre_id ASC
+    `;
 
     return dbPool.execute(SQLQuery);
 
@@ -97,7 +112,14 @@ const updateGenreCode = (id, code) => {
 
 const getBookAuthor = () =>{
 
-    const SQLQuery = 'SELECT * FROM author';
+    const SQLQuery = `
+        SELECT 
+            id_author,
+            code_author,
+            name_author
+        FROM author
+        ORDER BY id_author ASC
+    `;
 
     return dbPool.execute(SQLQuery);
 }   

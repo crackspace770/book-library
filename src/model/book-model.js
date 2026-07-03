@@ -60,6 +60,68 @@ const getAllBook = () => {
 }
 
 
+const getBookById = (id) => {
+
+    const SQLQuery = `
+        SELECT
+            b.id_book,
+            b.code_book,
+            b.title,
+            b.description,
+            b.published_year,
+            b.isbn,
+            b.stock,
+            b.cover_image,
+            b.pages,
+            b.created_at,
+
+            p.id_publisher,
+            p.code_publisher,
+            p.name_publisher,
+
+            GROUP_CONCAT(DISTINCT a.name_author) AS authors,
+            GROUP_CONCAT(DISTINCT g.name_genre) AS genres
+
+        FROM book b
+
+        LEFT JOIN publisher p
+            ON b.id_publisher = p.id_publisher
+
+        LEFT JOIN book_author ba
+            ON b.id_book = ba.id_book
+
+        LEFT JOIN author a
+            ON ba.id_author = a.id_author
+
+        LEFT JOIN book_genre bg
+            ON b.id_book = bg.id_book
+
+        LEFT JOIN genre g
+            ON bg.genre_id = g.genre_id
+
+        WHERE b.id_book = ?
+
+        GROUP BY
+            b.id_book,
+            b.code_book,
+            b.title,
+            b.description,
+            b.published_year,
+            b.isbn,
+            b.stock,
+            b.cover_image,
+            b.pages,
+            b.created_at,
+            p.id_publisher,
+            p.code_publisher,
+            p.name_publisher
+    `;
+
+    return dbPool.execute(SQLQuery, [id]);
+
+}
+
+
 ////////////////////////////////////////////////////////
 
 const addBook = (body) => {
@@ -89,6 +151,90 @@ const addBook = (body) => {
         body.coverImage,
         body.pages
     ]);
+
+}
+
+const updateBook = (id, body) =>{
+
+
+    const SQLQuery = `
+        UPDATE book
+        SET
+            title = ?,
+            description = ?,
+            id_publisher = ?,
+            published_year = ?,
+            isbn = ?,
+            stock = ?,
+            cover_image = ?,
+            pages = ?
+        WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        body.title,
+        body.description,
+        body.publisherId,
+        body.publishedYear,
+        body.isbn,
+        body.stock,
+        body.coverImage,
+        body.pages,
+        id
+    ]);
+
+}
+
+//delete book author
+const deleteBookAuthor = (bookId) =>{
+
+    const SQLQuery = `
+        DELETE FROM book_author
+        WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [bookId]);
+
+}
+
+
+//delete book genre
+const deleteBookGenre = (bookId) =>{
+
+    const SQLQuery = `
+        DELETE FROM book_genre
+        WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [bookId]);
+
+}
+
+
+const checkBookByID = (id) =>{
+
+    const SQLQuery = `
+    SELECT id_book
+    FROM book
+    WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [id]);
+
+}
+
+
+const getBookByISBNExceptId = (isbn, id) => {
+
+    const SQLQuery = `
+        SELECT *
+        FROM book
+        WHERE isbn = ? 
+        AND id_book <> ?
+    
+    `;
+
+    return dbPool.execute(SQLQuery, [isbn, id]);
 
 }
 
@@ -162,162 +308,87 @@ const getBookByISBN = (isbn) => {
 
 }
 
+//filtering
+const getBookByPublisher = (publisherId) => {
 
+    const SQLQuery = `
+        SELECT
+            b.id_book,
+            b.code_book,
+            b.title,
+            b.description,
+            b.published_year,
+            b.isbn,
+            b.stock,
+            b.cover_image,
+            b.pages,
+            b.created_at,
 
-///////////////////////////////////////////////////////////////////////////////
+            p.id_publisher,
+            p.code_publisher,
+            p.name_publisher,
 
+            GROUP_CONCAT(DISTINCT a.name_author) AS authors,
+            GROUP_CONCAT(DISTINCT g.name_genre) AS genres
 
-// //publisher
-// const getPublisher = () => {
+        FROM book b
 
-//     const SQLQuery = 'SELECT * FROM publisher';
+        LEFT JOIN publisher p
+            ON b.id_publisher = p.id_publisher
 
-//     return dbPool.execute(SQLQuery);
-// }
+        LEFT JOIN book_author ba
+            ON b.id_book = ba.id_book
 
-// const addPublisher = (body) =>{
+        LEFT JOIN author a
+            ON ba.id_author = a.id_author
 
-//     const SQLQuery = `
-//         INSERT INTO publisher
-//         (name_publisher, address, website)
-//         VALUES (?, ?, ?)
-//     `;
+        LEFT JOIN book_genre bg
+            ON b.id_book = bg.id_book
 
-//     return dbPool.execute(SQLQuery, [body.name, body.address, body.website]);
+        LEFT JOIN genre g
+            ON bg.genre_id = g.genre_id
 
-// }
+        WHERE b.id_publisher = ?
 
-// const updatePublisherCode = (id, code) => {
+        GROUP BY
+            b.id_book,
+            b.code_book,
+            b.title,
+            b.description,
+            b.published_year,
+            b.isbn,
+            b.stock,
+            b.cover_image,
+            b.pages,
+            b.created_at,
+            p.id_publisher,
+            p.code_publisher,
+            p.name_publisher
+    `;
 
-//     const SQLQuery = `
-//         UPDATE publisher
-//         SET code_publisher = ?
-//         WHERE id_publisher = ?
-//     `;
+    return dbPool.execute(SQLQuery, [publisherId]);
 
-//     return dbPool.execute(SQLQuery, [code, id]);
+}
 
-// }
-
-
-// const getPublisherByName = (name) => {
-
-//     const SQLQuery = `
-//         SELECT *
-//         FROM publisher
-//         WHERE LOWER(name_publisher) = LOWER(?)
-//     `;
-
-//     return dbPool.execute(SQLQuery, [name]);
-
-// }
-
-
-// //genres
-
-// const getGenres = () =>{
-
-//     const SQLQuery = 'SELECT * FROM genre';
-
-//     return dbPool.execute(SQLQuery);
-
-// }
-
-// const getGenreByName = (name) => {
-
-//     const SQLQuery = `
-//         SELECT *
-//         FROM genre
-//         WHERE LOWER(name_genre) = LOWER(?)
-//     `;
-
-//     return dbPool.execute(SQLQuery, [name]);
-
-// }
-
-// const addGenre = (name) => {
-
-//     const SQLQuery = `
-//         INSERT INTO genre
-//         (name_genre)
-//         VALUES (?)
-//     `;
-
-//     return dbPool.execute(SQLQuery, [name]);
-
-// }
-
-// const updateGenreCode = (id, code) => {
-
-//     const SQLQuery = `
-//         UPDATE genre
-//         SET code_genre = ?
-//         WHERE genre_id = ?
-//     `;
-
-//     return dbPool.execute(SQLQuery, [code, id]);
-
-// }
-
-// //authors
-
-// const getBookAuthor = () =>{
-
-//     const SQLQuery = 'SELECT * FROM author';
-
-//     return dbPool.execute(SQLQuery);
-// }   
-
-
-
-// const addAuthor = (body) => {
-
-//     const SQLQuery = `
-//         INSERT INTO author
-//         (name_author, bio)
-//         VALUES (?, ?)
-//     `;
-
-//     return dbPool.execute(SQLQuery, [
-//         body.name,
-//         body.bio
-//     ]);
-
-// }
-
-// const updateAuthorCode = (id, code) => {
-
-//     const SQLQuery = `
-//         UPDATE author
-//         SET code_author = ?
-//         WHERE id_author = ?
-//     `;
-
-//     return dbPool.execute(SQLQuery, [
-//         code,
-//         id
-//     ]);
-
-//}
 
 module.exports = {
     getAllBook,
-
+    getBookById,
     addBook,
+
+    updateBook,
+    deleteBookAuthor,
+    deleteBookGenre,
+    checkBookByID,
+    getBookByISBNExceptId,
+
     updateBookCode,
     addBookAuthor,
     addBookGenre,
     getBookByISBN,
 
-    // addPublisher,
-    // getPublisher,
-    // getPublisherByName,
-    // updatePublisherCode,
-    // getGenres,
-    // getGenreByName,
-    // addGenre,
-    // updateGenreCode,
-    // getBookAuthor,
-    // addAuthor,
-    // updateAuthorCode
+
+    getBookByPublisher
+
+    
 }

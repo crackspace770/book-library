@@ -43,6 +43,55 @@ const getAllBook = async (req, res) => {
 
 }
 
+const getBookById = async (req, res) => {
+
+    const {id} = req.body;
+
+    if(!id) {
+        return res.status(400).json({
+            success: false,
+            message: "Book ID is required"
+        })
+    }
+
+
+    try{
+
+        const [data] = await BookModel.getBookById(id);
+
+        if(data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Book not found"
+            })
+        }
+
+        const book = data[0];
+
+         book.authors = book.authors
+            ? book.authors.split(",")
+            : [];
+
+        book.genres = book.genres
+            ? book.genres.split(",")
+            : [];
+
+            res.status(200).json({
+                success: true,
+                message: "Get book by ID",
+                data: book
+            })
+
+    }catch(err){
+        res.status(500).json({
+            success: false,
+            message: "Error while getting book by ID",
+            error: err.message
+        })
+    }
+
+}
+
 /////////////////////////////////////////////////////
 
 const addBook = async (req, res)  =>{
@@ -132,271 +181,192 @@ const addBook = async (req, res)  =>{
 
 ////////////////////////////////////////////////////
 
+const updateBook = async (req, res) =>{
+
+    const {
+        id,
+        title,
+        description,
+        publisherId,
+        publishedYear,
+        isbn,
+        stock,
+        coverImage,
+        pages,
+        authors,
+        genres
+    } = req.body;
+
+    //validation
+    if(!id || 
+        !title || 
+        !publisherId || 
+        !publishedYear || 
+        !isbn || 
+        stock == null || 
+        !pages || 
+        !authors || 
+        !genres) {
+        return res.status(400).json({
+            success: false,
+            message: "ID, title, publisherId, publishedYear, isbn, stock, and pages are required"
+        });
+    }
+
+
+    try{
+
+        //cek book by id
+        const [book] = await BookModel.checkBookByID(id);
+
+        if (book.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Book not found"
+            });
+        }
+
+        //cek ISBN
+        const [isbnExist] = await BookModel.getBookByISBNExceptId(isbn, id);
+
+        if (isbnExist.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Book with this ISBN already exists"
+            });
+
+        }
+
+
+        //update book
+        await BookModel.updateBook(
+            id,{
+            title,
+            description : description ?? null,
+            publisherId,
+            publishedYear,
+            isbn,
+            stock,
+            coverImage : coverImage ?? null,
+            pages
+        });
+
+        //delete book author relation
+        await BookModel.deleteBookAuthor(id);
+
+        //insert new book author relation
+        for (const authorId of authors) {
+            await BookModel.addBookAuthor(
+                id, 
+                authorId
+            );
+        }
+
+        //delete book genre relation
+        await BookModel.deleteBookGenre(id);
+
+        //insert new book genre relation
+        for (const genreId of genres) {
+            await BookModel.addBookGenre(
+                id,
+                genreId
+            );
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Book updated successfully",
+            data:{
+                id,
+                title,
+                description,
+                publisherId,
+                publishedYear,
+                isbn,
+                stock,
+                coverImage,
+                pages,
+                authors,
+                genres
+            }
+        })
 
 
-// const getPublisher = async (req, res) =>{
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while updating book",
+            error: err.message
+        })
+    }
 
-//     try{
+}
 
-//         const [data] = await BookModel.getPublisher();
+//filtering
 
-//         if(data.length === 0) {
-//             res.status(404).json({
-//                 success: false,
-//                 message: "No publishers found"
-//             })
-//         }
+const getBookByPublisher = async (req, res) =>{
 
-//         res.status(200).json({
-//             success: true,
-//             message: "Get all publishers",
-//             data: data
-//         });
+    const {publisherId} = req.body;
 
-//     }catch(err){
-//         res.status(500).json({
-//             success: false,
-//             message: "Error while getting publishers",
-//             error: err.message
-//         })
-//     }
+    if(!publisherId) {
+        return res.status(400).json({
+            success: false,
+            message: "Publisher ID is required"
+        })
+    }
 
-// }
+    try{
 
+        const [data] = await BookModel.getBookByPublisher(publisherId);
 
-// const addPublisher = async (req, res) =>{
+        if(data.length === 0) {
 
-//     const {name, address, website} = req.body;
+            return res.status(404).json({
+                success: false,
+                message: "No books found for this publisher"
+            })
+        }
 
-//     if(!name ) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "Name is required"
-//         })
-//     }
+        data.forEach ( book =>{
+            book.authors = book.authors
+            ? book.authors.split(",")
+            : [];
 
+            book.genres = book.genres
+            ? book.genres.split(",")
+            : [];
 
-//     try{
-//         //cek publisher
-//         const [publisher] = await BookModel.getPublisherByName(name);
+        })
 
-//         if (publisher.length > 0) {
-//             return res.status(409).json({
-//             success: false,
-//             message: "Publisher already exists"
-//             });
-//         }
 
-//         const [result] = await BookModel.addPublisher({
-//             name,
-//             address : address ?? null,
-//             website : website ?? null
-//         });
+         return res.status(200).json({
+            success: true,
+            message: "Get books by publisher",
+            data
+        });
 
 
-//         //post publisher
-//         const publisherId = result.insertId;
 
-//         const codePublisher = `PB${String(publisherId).padStart(4, "0")}`;
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while getting book by publisher",
+            error: err.message
+        })
 
-//         await BookModel.updatePublisherCode(
-//             publisherId, 
-//             codePublisher
-//         );
+    }
 
-
-//         return res.status(201).json({
-//             success: true,
-//             message: "Publisher added successfully",
-//             data: {
-//                 id: publisherId,
-//                 code: codePublisher,
-//                 name,
-//                 address,
-//                 website
-//             }
-//         })
-
-//     }catch(err){
-//         res.status(500).json({
-//             success: false,
-//             message: "Error while adding publisher",
-//             error: err.message
-//         })
-//     }
-
-// }
-
-// const getGenres = async (req, res) => {
-
-//     try{
-
-//         const [data] = await BookModel.getGenres();
-
-//         res.status(200).json({
-//             success : true,
-//             message: "Get all genres",
-//             data: data
-//         });
-
-//         if(data.length === 0) {
-//             res.status(404).json({
-//                 success: false,
-//                 message: "No genres found"
-//             })
-//         }
-
-
-//     }catch(err){
-//         res.status(500).json({
-//             success: false,
-//             message: "Error while getting genres",
-//             error: err.message
-//         })
-//     }
-
-// }
-
-// const addGenre = async (req, res) => {
-
-//     const {name} = req.body;
-
-//     if(!name) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "Name is required"
-//         })
-//     }
-
-//     try{
-
-//           //cek genre
-//         const [genre] = await BookModel.getGenreByName(name);
-
-//         if (genre.length > 0) {
-//             return res.status(409).json({
-//             success: false,
-//             message: "Genre already exists"
-//             });
-//         }
-
-//         const [result] = await BookModel.addGenre(name);
-
-//         const genreId = result.insertId;
-
-//         const codeGenre = `GE${String(genreId).padStart(4, "0")}`;
-
-//         await BookModel.updateGenreCode(genreId, codeGenre);
-
-//         res.status(201).json({
-//             success: true,
-//             message: "Genre added successfully",
-//             data: {
-//                 id: genreId,
-//                 code: codeGenre,
-//                 name
-//             }
-//         })
-
-//     } catch(err){
-//         res.status(500).json({
-//             success: false,
-//             message: "Error while adding genre",
-//             error: err.message
-//         })
-//     }
-
-
-// }
- 
-
-// const getBookAuthor = async (req, res) => {
-
-//     try{
-
-//         const [data] = await BookModel.getBookAuthor();
-
-//         res.status(200).json({
-//             success: true,
-//             message: "Get all authors",
-//             data: data
-//         })
-
-//         if(data.length === 0) {
-//             res.status(404).json({
-//                 success: false,
-//                 message: "No authors found"
-//             })
-//         }
-
-//     }catch(err){
-//         res.status(500).json({
-//             message: "Error while getting authors",
-//             error: err.message
-//         })
-//     }
-// }
-
-//     const addAuthor = async (req, res) => {
-
-//     const {name, bio} = req.body;
-
-//     if( !name ) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "Name is required"
-//         })
-//     }
-
-//     try{
-
-        
-
-//         const [result] = await BookModel.addAuthor({
-//             name, 
-//             bio : bio ?? null
-//         });
-
-//         const authorId = result.insertId;
-
-//         const codeAuthor = `AU${String(authorId).padStart(4, "0")}`;
-
-//         await BookModel.updateAuthorCode(authorId, codeAuthor);
-
-//         res.status(201).json({
-//             success: true,
-//             message: "Author added successfully",
-//             data: {
-//                 id: authorId,
-//                 code: codeAuthor,
-//                 name: name,
-//                 bio: bio
-//             }
-//         })
-
-//     } catch(err){
-//         res.status(500).json({
-//             success: false,
-//             message: "Error while adding author",
-//             error: err.message
-//         })
-//     }
-
-
-// }
-
+}
 
 
 
 
 module.exports = {
     getAllBook,
+    getBookById,
     addBook,
+    updateBook,
+    getBookByPublisher
 
-    // addPublisher,
-    // getPublisher,
-    // getGenres,
-    // addGenre,
-    // getBookAuthor,
-    // addAuthor
+
 }
