@@ -1,125 +1,6 @@
 const dbPool = require("../config/database.js");
 
-const getAllBook = () => {
-
-    const SQLQuery = `
-        SELECT
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher,
-
-            GROUP_CONCAT(DISTINCT a.name_author) AS authors,
-            GROUP_CONCAT(DISTINCT g.name_genre) AS genres
-
-        FROM book b
-
-        LEFT JOIN publisher p
-            ON b.id_publisher = p.id_publisher
-
-        LEFT JOIN book_author ba
-            ON b.id_book = ba.id_book
-
-        LEFT JOIN author a
-            ON ba.id_author = a.id_author
-
-        LEFT JOIN book_genre bg
-            ON b.id_book = bg.id_book
-
-        LEFT JOIN genre g
-            ON bg.genre_id = g.genre_id
-
-        GROUP BY
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher
-    `;
-
-    return dbPool.execute(SQLQuery);
-
-}
-
-
-const getBookById = (id) => {
-
-    const SQLQuery = `
-        SELECT
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher,
-
-            GROUP_CONCAT(DISTINCT a.name_author) AS authors,
-            GROUP_CONCAT(DISTINCT g.name_genre) AS genres
-
-        FROM book b
-
-        LEFT JOIN publisher p
-            ON b.id_publisher = p.id_publisher
-
-        LEFT JOIN book_author ba
-            ON b.id_book = ba.id_book
-
-        LEFT JOIN author a
-            ON ba.id_author = a.id_author
-
-        LEFT JOIN book_genre bg
-            ON b.id_book = bg.id_book
-
-        LEFT JOIN genre g
-            ON bg.genre_id = g.genre_id
-
-        WHERE b.id_book = ?
-
-        GROUP BY
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher
-    `;
-
-    return dbPool.execute(SQLQuery, [id]);
-
-}
+const bookQuery = require("../query/book-query.js");
 
 
 ////////////////////////////////////////////////////////
@@ -309,64 +190,57 @@ const getBookByISBN = (isbn) => {
 }
 
 //filtering
+
+const getAllBook = () => {
+
+   const SQLQuery = `
+        ${bookQuery.BOOK_SELECT_QUERY}
+
+        ${bookQuery.BOOK_GROUP_BY}
+    `;
+
+    return dbPool.execute(SQLQuery);
+
+}
+
+
+const getBookById = (id) => {
+
+    const SQLQuery = `
+        ${bookQuery.BOOK_SELECT_QUERY}
+        WHERE b.id_book = ?
+        ${bookQuery.BOOK_GROUP_BY}
+    `;
+    return dbPool.execute(SQLQuery, [id]);
+
+}
+
+
 const getBookByPublisher = (publisherId) => {
 
     const SQLQuery = `
-        SELECT
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher,
-
-            GROUP_CONCAT(DISTINCT a.name_author) AS authors,
-            GROUP_CONCAT(DISTINCT g.name_genre) AS genres
-
-        FROM book b
-
-        LEFT JOIN publisher p
-            ON b.id_publisher = p.id_publisher
-
-        LEFT JOIN book_author ba
-            ON b.id_book = ba.id_book
-
-        LEFT JOIN author a
-            ON ba.id_author = a.id_author
-
-        LEFT JOIN book_genre bg
-            ON b.id_book = bg.id_book
-
-        LEFT JOIN genre g
-            ON bg.genre_id = g.genre_id
+        ${bookQuery.BOOK_SELECT_QUERY}
 
         WHERE b.id_publisher = ?
 
-        GROUP BY
-            b.id_book,
-            b.code_book,
-            b.title,
-            b.description,
-            b.published_year,
-            b.isbn,
-            b.stock,
-            b.cover_image,
-            b.pages,
-            b.created_at,
-            p.id_publisher,
-            p.code_publisher,
-            p.name_publisher
+        ${bookQuery.BOOK_GROUP_BY}
     `;
 
     return dbPool.execute(SQLQuery, [publisherId]);
+
+}
+
+const getBookByGenre = (genreId) => {
+
+    const SQLQuery = `
+        ${bookQuery.BOOK_SELECT_QUERY}
+
+        WHERE g.genre_id = ?
+
+        ${bookQuery.BOOK_GROUP_BY}
+    `;
+
+    return dbPool.execute(SQLQuery, [genreId]);
 
 }
 
@@ -387,8 +261,8 @@ module.exports = {
     addBookGenre,
     getBookByISBN,
 
-
-    getBookByPublisher
+    getBookByPublisher,
+    getBookByGenre
 
     
 }

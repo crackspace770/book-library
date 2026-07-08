@@ -97,7 +97,29 @@ const getBookById = async (req, res) => {
 const addBook = async (req, res)  =>{
 
 
-    const {title, description, publisherId, publishedYear, isbn, stock, coverImage, pages, authors, genres} = req.body;
+    const {
+        title, 
+        description, 
+        publisherId, 
+        publishedYear, 
+        isbn, 
+        stock, 
+    
+        pages, 
+        authors, 
+        genres} = req.body;
+
+        const coverImage = req.file
+            ? req.file.filename
+            : null;
+
+        const authorIds = Array.isArray(authors)
+            ? authors
+            : [authors];
+
+        const genreIds = Array.isArray(genres)
+            ? genres
+            : [genres];
 
 
     if(!title || !publisherId || !publishedYear || !isbn || stock == null || !pages || !authors || !genres) {
@@ -127,7 +149,7 @@ const addBook = async (req, res)  =>{
             publishedYear,
             isbn,
             stock,
-            coverImage : coverImage ?? null,
+            coverImage,
             pages
         });
 
@@ -139,12 +161,12 @@ const addBook = async (req, res)  =>{
         await BookModel.updateBookCode(bookId, codeBook);
 
         //add authors
-        for (const authorId of authors) {
+        for (const authorId of authorIds) {
             await BookModel.addBookAuthor(bookId, authorId);
         }
 
         //add genres
-        for (const genreId of genres) {
+       for (const genreId of genreIds) {
             await BookModel.addBookGenre(bookId, genreId);
         }
 
@@ -162,8 +184,8 @@ const addBook = async (req, res)  =>{
                 stock,
                 coverImage,
                 pages,
-                authors,
-                genres
+                authors: authorIds,
+                genres: genreIds
             }
         });
 
@@ -191,11 +213,22 @@ const updateBook = async (req, res) =>{
         publishedYear,
         isbn,
         stock,
-        coverImage,
         pages,
         authors,
         genres
     } = req.body;
+
+    const coverImage = req.file
+    ? req.file.filename
+    : null;
+
+    const authorIds = Array.isArray(authors)
+        ? authors
+        : [authors];
+
+    const genreIds = Array.isArray(genres)
+        ? genres
+        : [genres];
 
     //validation
     if(!id || 
@@ -205,7 +238,7 @@ const updateBook = async (req, res) =>{
         !isbn || 
         stock == null || 
         !pages || 
-        !authors || 
+        !authorIds || 
         !genres) {
         return res.status(400).json({
             success: false,
@@ -247,7 +280,7 @@ const updateBook = async (req, res) =>{
             publishedYear,
             isbn,
             stock,
-            coverImage : coverImage ?? null,
+            coverImage,
             pages
         });
 
@@ -255,22 +288,16 @@ const updateBook = async (req, res) =>{
         await BookModel.deleteBookAuthor(id);
 
         //insert new book author relation
-        for (const authorId of authors) {
-            await BookModel.addBookAuthor(
-                id, 
-                authorId
-            );
+        for (const authorId of authorIds) {
+            await BookModel.addBookAuthor(id, authorId);
         }
 
         //delete book genre relation
         await BookModel.deleteBookGenre(id);
 
         //insert new book genre relation
-        for (const genreId of genres) {
-            await BookModel.addBookGenre(
-                id,
-                genreId
-            );
+        for (const genreId of genreIds) {
+            await BookModel.addBookGenre(id, genreId);
         }
 
         return res.status(200).json({
@@ -286,8 +313,8 @@ const updateBook = async (req, res) =>{
                 stock,
                 coverImage,
                 pages,
-                authors,
-                genres
+                authors: authorIds,
+                genres: genreIds
             }
         })
 
@@ -358,6 +385,62 @@ const getBookByPublisher = async (req, res) =>{
 
 }
 
+const getBookByGenre = async (req, res) =>{
+
+    const {genreId} = req.body;
+
+    if(!genreId) {
+        return res.status(400).json({
+            success: false,
+            message: "Genre ID is required"
+        })
+    }
+
+    try{
+
+        const [data] = await BookModel.getBookByGenre(genreId);
+
+        if(data.length === 0) {
+
+            return res.status(404).json({
+                success: false,
+                message: "No books found for this genre"
+            })
+        }
+
+        data.forEach ( book =>{
+            book.authors = book.authors
+            ? book.authors.split(",")
+            : [];
+
+            book.genres = book.genres
+            ? book.genres.split(",")
+            : [];
+
+        })
+
+
+         return res.status(200).json({
+            success: true,
+            message: "Get books by genre",
+            data
+        });
+
+
+
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while getting book by genre",
+            error: err.message
+        })
+
+    }
+
+}
+
+
+
 
 
 
@@ -366,7 +449,8 @@ module.exports = {
     getBookById,
     addBook,
     updateBook,
-    getBookByPublisher
+    getBookByPublisher,
+    getBookByGenre
 
 
 }

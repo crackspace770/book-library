@@ -1,15 +1,24 @@
 const express = require("express");
 const UserController = require("../controller/user-controller.js");
 const router = express.Router();
+const upload = require("../middleware/multer.js");
+const authorize = require("../middleware/auth-role.js");
 
-router.get("/get", UserController.getAllUser);
+router.post("/get-all-users", authorize([1, 2], [1]), UserController.getAllUser);
 
-router.post("/register", UserController.createUser);
+router.post("/create-user", upload.none(), UserController.createUser);
 
-router.post("/login", UserController.loginUser);
+router.post("/register", upload.none(), UserController.registerUser);
 
-router.post("/update-user", UserController.updateUser);
+router.get("/get-user-level", UserController.getUserLevel);
 
-router.post("/delete-user", UserController.deleteUser);
+router.get("/get-user-group", UserController.getUserGroup);
+
+router.post("/login", upload.none(), UserController.loginUser);
+
+
+router.post("/update-user", upload.none(), UserController.updateUser);
+
+router.post("/delete-user", upload.none(), UserController.deleteUser);
 
 module.exports = router;

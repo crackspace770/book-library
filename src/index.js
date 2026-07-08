@@ -17,6 +17,9 @@ app.use(middlewareLogRequest);
 app.use(express.json());
 app.use('/assets', express.static('public/images'));
 
+
+app.use(express.urlencoded({ extended: true }));
+
 app.use('/user', userRoutes); 
 app.use('/book', bookRoutes);
 app.use('/dropdown', dropdownRoutes);

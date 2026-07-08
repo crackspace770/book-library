@@ -30,9 +30,9 @@ const getAllUser = async (req, res) => {
 
     }
  
-    
-
+  
 }
+
 
 const loginUser = async (req, res) =>{
 
@@ -96,6 +96,58 @@ const loginUser = async (req, res) =>{
 
 const createUser = async (req, res) => {
 
+  const  { name, email, password, address, idUserLevel, idUserGroup } = req.body;
+
+
+ //cek validasi inputan
+    if(!name || !email || !password || !address || !idUserLevel || !idUserGroup) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required"
+      });
+    }
+
+  try {
+     
+  
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+     await UserModel.createNewUser({ 
+      name, 
+      email, 
+      password: hashedPassword, 
+      address,
+      idUserLevel,
+      idUserGroup
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Create a new user",
+      data: { 
+        name, 
+        email,
+        password: hashedPassword,  
+        address,
+        idUserLevel,
+        idUserGroup
+      }
+    });
+
+
+  } catch (err) {
+
+    return res.status(500).json({
+      success: false,
+      message: "Error while creating a new user",
+      error: err.message
+    });
+
+  }
+};
+
+const registerUser = async (req, res) => {
+
   const  { name, email, password, address } = req.body;
 
 
@@ -112,7 +164,7 @@ const createUser = async (req, res) => {
   
     const hashedPassword = await bcrypt.hash(password, 10);
 
-     await UserModel.createNewUser({ name, email, password: hashedPassword, address });
+     await UserModel.registerNewUser({ name, email, password: hashedPassword, address });
 
     return res.status(201).json({
       success: true,
@@ -120,7 +172,6 @@ const createUser = async (req, res) => {
       data: { 
         name, 
         email, 
-        password: hashedPassword,
         address
       }
     });
@@ -137,9 +188,76 @@ const createUser = async (req, res) => {
   }
 };
 
+
+const getUserLevel = async (req, res) => {
+
+    try{
+    const [data] = await UserModel.getUserLevel();
+
+        
+    if(data.length === 0) {
+        return res.status(404).json({
+            success: false,
+            message: "No user levels found"
+        })
+    }
+
+    return res.status(200).json({ 
+        success: true,
+        message: "Get all user levels",
+        data: data
+    });
+
+
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while getting all user levels",
+            error: err.message
+        })
+
+    }
+ 
+  
+}
+
+const getUserGroup = async (req, res) => {
+
+    try{
+    const [data] = await UserModel.getUserGroup();
+
+        
+    if(data.length === 0) {
+        return res.status(404).json({
+            success: false,
+            message: "No user groups found"
+        })
+    }
+
+    return res.status(200).json({ 
+        success: true,
+        message: "Get all user groups",
+        data: data
+    });
+
+
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while getting all user groups",
+            error: err.message
+        })
+
+    }
+ 
+  
+}
+
+
+
 const updateUser = async (req, res) => {
 
-    const { id, name, email, address } = req.body;
+    const { id, name, email, address, idUserLevel, idUserGroup } = req.body;
 
      if(!id) {
         return res.status(400).json({
@@ -150,7 +268,7 @@ const updateUser = async (req, res) => {
 
     try {
 
-        await UserModel.updateUser({ name, email, address }, id);
+        await UserModel.updateUser({ name, email, address, idUserLevel, idUserGroup }, id);
         return res.status(200).json({
           success: true,
           message: "Update user successfully",
@@ -158,7 +276,9 @@ const updateUser = async (req, res) => {
             id,
             name,
             email,
-            address
+            address,
+            idUserLevel,
+            idUserGroup
           }
       });
 
@@ -214,6 +334,9 @@ module.exports = {
   getAllUser,
   loginUser,
   createUser,
+  registerUser,
+  getUserLevel,
+  getUserGroup,
   updateUser,
   deleteUser
 };

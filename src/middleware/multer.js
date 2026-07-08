@@ -1,5 +1,6 @@
 const multer = require('multer');
 const path = require('path');
+const crypto = require("crypto");
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -13,14 +14,31 @@ const storage = multer.diskStorage({
         const extension = path.extname(file.originalname);
 
 
-        cb(null, `${timestamp}-${originalName}${extension}`);
+        cb(
+    null,
+    `${Date.now()}-${crypto.randomUUID()}${path.extname(file.originalname)}`
+);
     }
 })
 
 const upload = multer({
-    storage: storage,
+    storage,
     limits: {
-        fileSize: 1024 * 1024 * 3 // 3MB
+        fileSize: 3 * 1024 * 1024
+    },
+    fileFilter(req, file, cb) {
+
+        const allowed = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowed.includes(file.mimetype)) {
+            return cb(new Error("Only image files are allowed."));
+        }
+
+        cb(null, true);
     }
 });
 

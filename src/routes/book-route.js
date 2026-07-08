@@ -1,17 +1,21 @@
 const express = require("express");
 const BookController = require("../controller/book-controller.js");
 const router = express.Router();
+const upload = require("../middleware/multer.js");
 
 
-router.get("/all-books", BookController.getAllBook);
 
-router.post("/book-detail", BookController.getBookById);
+router.post("/all-books", BookController.getAllBook);
 
-router.post("/add-book", BookController.addBook);
+router.post("/book-detail", upload.none(), BookController.getBookById);
 
-router.post("/update-book", BookController.updateBook);
+router.post("/add-book", upload.single("coverImage"), BookController.addBook);
 
-router.post("/get-books-by-publisher", BookController.getBookByPublisher);
+router.post("/update-book", upload.single("coverImage"), BookController.updateBook);
+
+router.post("/get-books-by-publisher", upload.none(), BookController.getBookByPublisher);
+
+router.post("/get-books-by-genre",  upload.none(), BookController.getBookByGenre);
 
 
 module.exports = router;
