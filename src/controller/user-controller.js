@@ -33,6 +33,49 @@ const getAllUser = async (req, res) => {
   
 }
 
+const getUserById = async (req, res) =>{
+
+    const {idUser} = req.body;
+
+    if(!idUser) {
+      return res.status(400).json({
+        success:false,
+        message: "ID user required"
+      })
+    }
+    
+    try{
+
+      const [data] = await UserModel.getUserById(idUser);
+
+      if(data.length === 0) {
+
+        return response.status(404).json({
+          success: false,
+          message:"User not found"
+        })
+      }
+
+      const user = data[0];
+
+      res.status(200).json({
+        success:true,
+        message: "Get user detail",
+        data:user
+      })
+
+    }catch(err) {
+      return res.status(500).json({
+        success : false,
+        message: "Error getting user detail",
+        error: err.message
+      })
+
+    }
+    
+
+}
+
 
 const loginUser = async (req, res) =>{
 
@@ -332,6 +375,7 @@ const deleteUser = async (req, res) => {
 
 module.exports = {
   getAllUser,
+  getUserById,
   loginUser,
   createUser,
   registerUser,

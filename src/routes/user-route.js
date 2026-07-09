@@ -6,7 +6,9 @@ const authorize = require("../middleware/auth-role.js");
 
 router.post("/get-all-users", authorize([1, 2], [1]), UserController.getAllUser);
 
-router.post("/create-user", upload.none(), UserController.createUser);
+router.post("/get-user-detail",upload.none(), UserController.getUserById);
+
+router.post("/create-user", authorize([1, 2], [1]), upload.none(), UserController.createUser);
 
 router.post("/register", upload.none(), UserController.registerUser);
 
@@ -17,8 +19,8 @@ router.get("/get-user-group", UserController.getUserGroup);
 router.post("/login", upload.none(), UserController.loginUser);
 
 
-router.post("/update-user", upload.none(), UserController.updateUser);
+router.post("/update-user", authorize([1, 2], [1]), upload.none(), UserController.updateUser);
 
-router.post("/delete-user", upload.none(), UserController.deleteUser);
+router.post("/delete-user", authorize([1, 2], [1]), upload.none(), UserController.deleteUser);
 
 module.exports = router;

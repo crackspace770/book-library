@@ -8,6 +8,11 @@ const getAllUsers = () =>{
 
 }
 
+const getUserById = (idUser) => {
+  const SQLQuery = 'SELECT * FROM users WHERE id_user = ?';
+  return dbPool.execute(SQLQuery, [idUser]);
+};
+
 const loginUser = (email) => {
   const SQLQuery = `
     SELECT * FROM users
@@ -102,6 +107,7 @@ const deleteUser = (idUser) => {
 
 module.exports = {
   loginUser,
+  getUserById,
   getAllUsers,
   getUserLevel,
   getUserGroup,

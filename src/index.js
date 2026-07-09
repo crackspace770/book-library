@@ -6,6 +6,7 @@ const express = require("express");
 const userRoutes = require("./routes/user-route.js");
 const bookRoutes = require("./routes/book-route.js");
 const dropdownRoutes = require("./routes/dropdown-route.js");
+const borrowRoutes = require("./routes/borrow-routes.js");
 
 const middlewareLogRequest = require("./middleware/logs.js");
 const upload = require("./middleware/multer.js");
@@ -23,6 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/user', userRoutes); 
 app.use('/book', bookRoutes);
 app.use('/dropdown', dropdownRoutes);
+app.use('/borrow', borrowRoutes);
 
 app.use('/upload', upload.single('image'), (req, res) => {
   res.json({
