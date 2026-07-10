@@ -1,4 +1,46 @@
 const dbPool = require("../config/database.js");
+const borrowQuery = require("../query/borrow-query.js");
+
+//select
+
+const selectBorrow = () =>{
+    const SQLQuery = `
+    ${borrowQuery.BORROW_SELECT}
+    ${borrowQuery.BORROW_GROUP_BY}
+    ${borrowQuery.BORROW_ORDER_BY}
+    `;
+
+    return dbPool.execute(SQLQuery);
+
+}
+
+
+const selectBorrowByIdBorrow = (idBorrow) =>{
+    const SQLQuery = `
+    ${borrowQuery.BORROW_SELECT}
+     WHERE br.id_borrow = ?
+    ${borrowQuery.BORROW_GROUP_BY}
+    ${borrowQuery.BORROW_ORDER_BY}
+   
+    `;
+
+    return dbPool.execute(SQLQuery, [idBorrow]);
+
+}
+
+
+const selectBorrowByIdUser = (idUser) =>{
+    const SQLQuery = `
+    ${borrowQuery.BORROW_SELECT}
+    WHERE br.id_user = ?
+    ${borrowQuery.BORROW_GROUP_BY}
+    ${borrowQuery.BORROW_ORDER_BY}
+    WHERE br.id_user = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [idUser]);
+
+}
 
 
 //tambah transaksi peminjaman
@@ -109,8 +151,75 @@ const decreaseBookStock = (bookId) =>{
 
 }
 
+///////return////////////////////
+
+const checkBorrowById = (borrowId) => {
+
+    const SQLQuery = `
+        SELECT
+            id_borrow,
+            status
+        FROM borrow
+        WHERE id_borrow = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [borrowId]);
+
+}
+
+
+const getBorrowBooks = (borrowId) => {
+
+    const SQLQuery = `
+        SELECT
+            id_book
+        FROM borrow_detail
+        WHERE id_borrow = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [borrowId]);
+
+}
+
+const increaseBookStock = (bookId) => {
+
+    const SQLQuery = `
+        UPDATE book
+        SET stock = stock + 1
+        WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [bookId]);
+
+}
+
+const returnBorrow = (borrowId) => {
+
+    const SQLQuery = `
+        UPDATE borrow
+        SET
+            status = 'RETURNED',
+            returned_date = NOW()
+        WHERE id_borrow = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [borrowId]);
+
+}
+
+
 module.exports = {
     addBorrow,
+    selectBorrow,
+    selectBorrowByIdBorrow,
+    selectBorrowByIdUser,
+
+    checkBorrowById,
+    getBorrowBooks,
+    increaseBookStock,
+    returnBorrow,
+
+
     updateBorrowCode,
     addBorrowDetail,
     checkUser,

@@ -4,7 +4,41 @@ const router = express.Router();
 const upload = require("../middleware/multer.js");
 const authorize = require("../middleware/auth-role.js");
 
-router.post("/borrow", authorize([1,2], [1]), upload.none,BorrowController.addBorrow);
+router.post(
+    "/add-borrow",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.addBorrow
+);
+
+
+router.post(
+    "/get-borrow",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.getBorrow
+);
+
+router.post(
+    "/get-borrow-by-idBorrow",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.getBorrowByIdBorrow 
+);
+
+router.post(
+    "/get-borrow-by-idUser",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.getBorrowByIdUser 
+);
+
+router.post(
+    "/return-book",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.returnBook
+);
 
 
 module.exports = router;

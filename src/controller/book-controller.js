@@ -9,14 +9,14 @@ const getAllBook = async (req, res) => {
         data.forEach(book => {
 
         book.authors = book.authors
-        ? book.authors.split(",")
-        : [];
+            ? book.authors.split(",")
+            : [];
 
         book.genres = book.genres
-        ? book.genres.split(",")
-        : [];
+            ? book.genres.split(",")
+            : [];
 
-});
+        });
 
         res.status(200).json({
             success: true,

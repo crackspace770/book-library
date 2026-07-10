@@ -1,5 +1,193 @@
 const BorrowModel = require("../model/borrow-model.js");
 
+//get borrow
+const getBorrow = async (req, res) =>{
+
+
+    try{
+
+        const[data] = await BorrowModel.selectBorrow();
+
+
+         if(data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No borrow found"
+            })
+        }
+
+        data.forEach(item => {
+
+        item.book_ids = item.book_ids
+            ? item.book_ids.split(",").map(Number)
+            : [];
+
+        item.book_codes = item.book_codes
+            ? item.book_codes.split(",")
+            : [];
+
+        item.book_titles = item.book_titles
+            ? item.book_titles.split(",")
+            : [];
+
+        item.book_covers = item.book_covers
+            ? item.book_covers.split(",")
+            : [];
+
+        item.book_isbns = item.book_isbns
+            ? item.book_isbns.split(",")
+            : [];
+
+        });
+
+        return res.status(200).json({
+
+            success: true,
+            message: "Get all borrow",
+            data: data
+
+        })
+
+
+
+    }catch(err) {
+
+        return res.status(500).json({
+            success:false,
+            message:"error getting borrow",
+            error: err.message
+        })
+
+    }
+
+}
+
+const getBorrowByIdBorrow = async (req, res) => {
+
+    const { id } = req.body;
+
+    if (!id) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID is required"
+        });
+    }
+
+    try {
+
+        const [data] = await BorrowModel.selectBorrowByIdBorrow(id);
+
+        if (data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow not found"
+            });
+        }
+
+        const borrow = data[0];
+
+        borrow.book_ids = borrow.book_ids
+            ? borrow.book_ids.split(",").map(Number)
+            : [];
+
+        borrow.book_codes = borrow.book_codes
+            ? borrow.book_codes.split(",")
+            : [];
+
+        borrow.book_titles = borrow.book_titles
+            ? borrow.book_titles.split(",")
+            : [];
+
+        borrow.book_covers = borrow.book_covers
+            ? borrow.book_covers.split(",")
+            : [];
+
+        borrow.book_isbns = borrow.book_isbns
+            ? borrow.book_isbns.split(",")
+            : [];
+
+        return res.status(200).json({
+            success: true,
+            message: "Get borrow by ID",
+            data: borrow
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error getting borrow by ID",
+            error: err.message
+        });
+
+    }
+
+};
+
+const getBorrowByIdUser = async (req, res) => {
+
+    const { id } = req.body;
+
+    if (!id) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID is required"
+        });
+    }
+
+    try {
+
+        const [data] = await BorrowModel.selectBorrowByIdUser(id);
+
+        if (data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow not found"
+            });
+        }
+
+        const borrow = data[0];
+
+        borrow.book_ids = borrow.book_ids
+            ? borrow.book_ids.split(",").map(Number)
+            : [];
+
+        borrow.book_codes = borrow.book_codes
+            ? borrow.book_codes.split(",")
+            : [];
+
+        borrow.book_titles = borrow.book_titles
+            ? borrow.book_titles.split(",")
+            : [];
+
+        borrow.book_covers = borrow.book_covers
+            ? borrow.book_covers.split(",")
+            : [];
+
+        borrow.book_isbns = borrow.book_isbns
+            ? borrow.book_isbns.split(",")
+            : [];
+
+        return res.status(200).json({
+            success: true,
+            message: "Get borrow by ID",
+            data: borrow
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error getting borrow by ID",
+            error: err.message
+        });
+
+    }
+
+};
+
+
+//add borrow
 const addBorrow = async(req, res) =>{
 
     const {
@@ -120,7 +308,80 @@ const addBorrow = async(req, res) =>{
 
 }
 
+//////return borrow///////
+
+const returnBook = async (req, res) =>{
+
+ const { borrowId } = req.body;
+
+    if (!borrowId) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID is required"
+        });
+    }
+
+    try {
+
+        //cek transaksi
+        const [borrow] = await BorrowModel.checkBorrowById(borrowId);
+
+        if (borrow.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow transaction not found"
+            });
+        }
+
+        // sudah dikembalikan?
+        if (borrow[0].status === "RETURNED") {
+            return res.status(400).json({
+                success: false,
+                message: "Book has already been returned"
+            });
+        }
+
+        // ambil semua buku yang dipinjam
+        const [books] = await BorrowModel.getBorrowBooks(borrowId);
+
+        // kembalikan stok
+        for (const book of books) {
+            await BorrowModel.increaseBookStock(book.id_book);
+        }
+
+        // update status borrow
+        await BorrowModel.returnBorrow(borrowId);
+
+        return res.status(200).json({
+            success: true,
+            message: "Book returned successfully",
+            data: {
+                borrowId,
+                totalBooks: books.length
+            }
+        });
+
+
+    } catch(err) {
+
+        return res.status(500).json({
+
+            success:false,
+            message : "Error returning book",
+            error: err.message
+
+        })
+
+    }
+
+
+}
+
 module.exports = {
-    addBorrow
+    getBorrow,
+    getBorrowByIdBorrow,
+    getBorrowByIdUser,
+    addBorrow,
+    returnBook
 
 }
