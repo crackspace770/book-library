@@ -35,7 +35,7 @@ const selectBorrowByIdUser = (idUser) =>{
     WHERE br.id_user = ?
     ${borrowQuery.BORROW_GROUP_BY}
     ${borrowQuery.BORROW_ORDER_BY}
-    WHERE br.id_user = ?
+
     `;
 
     return dbPool.execute(SQLQuery, [idUser]);
@@ -208,6 +208,88 @@ const returnBorrow = (borrowId) => {
 }
 
 
+//edit when borrow
+
+const extendBorrow = (borrowId, dueDate) =>{
+
+    const SQLQuery = `
+    UPDATE borrow
+    SET due_date = ?
+    WHERE id_borrow = ?
+    `;
+
+    return dbPool.execute(SQLQuery,[
+        dueDate,
+        borrowId
+    ])
+
+
+}
+
+const deleteBorrowDetail = (borrowId, bookId) => {
+
+    const SQLQuery = `
+    DELETE FROM borrow_detail
+    WHERE id_borrow = ?
+    AND id_book = ?
+    `
+
+    return dbPool.execute(SQLQuery,[
+       borrowId, 
+       bookId 
+    ]);
+}
+
+const checkBorrowDetail = (borrowId, bookId) =>{
+
+    const SQLQuery = `
+    SELECT id_book
+    FROM borrow_detail
+    WHERE id_borrow = ?
+    AND id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery,[
+
+        borrowId,
+        bookId
+    ])
+
+}
+
+const countBorrowBook = (borrowId) =>{
+
+    const SQLQuery = `
+    SELECT COUNT(*) AS total
+    FROM borrow_detail
+    WHERE id_borrow = ?
+    `
+
+    return dbPool.execute(SQLQuery,[
+        borrowId
+    ])
+
+}
+
+const addBorrowBook = (borrowId, bookId) => {
+
+    const SQLQuery = `
+        INSERT INTO borrow_detail
+        (
+            id_borrow,
+            id_book
+        )
+        VALUES (?, ?)
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        borrowId,
+        bookId
+    ]);
+
+}
+
+
 module.exports = {
     addBorrow,
     selectBorrow,
@@ -224,7 +306,13 @@ module.exports = {
     addBorrowDetail,
     checkUser,
     checkBook,
-    decreaseBookStock
+    decreaseBookStock,
+
+    extendBorrow,
+    deleteBorrowDetail,
+    checkBorrowDetail,
+    countBorrowBook,
+    addBorrowBook
 
 
 }

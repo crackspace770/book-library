@@ -40,5 +40,28 @@ router.post(
     BorrowController.returnBook
 );
 
+router.post(
+    "/extend-borrow",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.extendBorrow
+);
+
+router.post(
+    "/add-book-borrow",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.addBookToBorrow
+);
+
+router.post(
+    "/return-book-partial",
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.returnPartialBook
+);
+
+
+
 
 module.exports = router;

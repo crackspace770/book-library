@@ -377,11 +377,247 @@ const returnBook = async (req, res) =>{
 
 }
 
+///edit when borrowing
+
+const extendBorrow = async (req, res) => {
+
+    const {
+        borrowId,
+        dueDate
+    } = req.body;
+
+    if (!borrowId || !dueDate) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID and due date are required"
+        });
+    }
+
+    try {
+
+        const [borrow] = await BorrowModel.checkBorrowById(borrowId);
+
+        if (borrow.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow not found"
+            });
+        }
+
+        if (borrow[0].status === "RETURNED") {
+            return res.status(400).json({
+                success: false,
+                message: "Borrow already returned"
+            });
+        }
+
+        await BorrowModel.extendBorrow(
+            borrowId,
+            dueDate
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Borrow extended successfully",
+            data: {
+                borrowId,
+                dueDate
+            }
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error extending borrow",
+            error: err.message
+        });
+
+    }
+
+};
+
+const addBookToBorrow = async (req, res) => {
+
+    const {
+        borrowId,
+        books
+    } = req.body;
+
+    if (!borrowId || !books) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID and books are required"
+        });
+    }
+
+    try {
+
+        const [borrow] = await BorrowModel.checkBorrowById(borrowId);
+
+        if (borrow.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow not found"
+            });
+        }
+
+        if (borrow[0].status === "RETURNED") {
+            return res.status(400).json({
+                success: false,
+                message: "Borrow already returned"
+            });
+        }
+
+        for (const bookId of books) {
+
+            const [book] = await BorrowModel.checkBook(bookId);
+
+            if (book.length === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: `Book ID ${bookId} not found`
+                });
+            }
+
+            if (book[0].stock <= 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Book ID ${bookId} out of stock`
+                });
+            }
+
+            const [exist] = await BorrowModel.checkBorrowDetail(
+                borrowId,
+                bookId
+            );
+
+            if (exist.length > 0) {
+                continue;
+            }
+
+            await BorrowModel.addBorrowBook(
+                borrowId,
+                bookId
+            );
+
+            await BorrowModel.decreaseBookStock(
+                bookId
+            );
+
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Book added successfully"
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error adding book",
+            error: err.message
+        });
+
+    }
+
+};
+
+const returnPartialBook = async (req, res) => {
+
+    const {
+        borrowId,
+        books
+    } = req.body;
+
+    if (!borrowId || !books) {
+        return res.status(400).json({
+            success: false,
+            message: "Borrow ID and books are required"
+        });
+    }
+
+    try {
+
+        const [borrow] = await BorrowModel.checkBorrowById(
+            borrowId
+        );
+
+        if (borrow.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Borrow not found"
+            });
+        }
+
+        if (borrow[0].status === "RETURNED") {
+            return res.status(400).json({
+                success: false,
+                message: "Borrow already returned"
+            });
+        }
+
+        for (const bookId of books) {
+
+            const [detail] = await BorrowModel.checkBorrowDetail(
+                borrowId,
+                bookId
+            );
+
+            if (detail.length === 0) {
+                continue;
+            }
+
+            await BorrowModel.deleteBorrowDetail(
+                borrowId,
+                bookId
+            );
+
+            await BorrowModel.increaseBookStock(
+                bookId
+            );
+
+        }
+
+        const [[count]] = await BorrowModel.countBorrowBook(
+            borrowId
+        );
+
+        if (count.total === 0) {
+
+            await BorrowModel.returnBorrow(
+                borrowId
+            );
+
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Partial return success"
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error returning books",
+            error: err.message
+        });
+
+    }
+
+};
+
 module.exports = {
     getBorrow,
     getBorrowByIdBorrow,
     getBorrowByIdUser,
     addBorrow,
-    returnBook
+    returnBook,
+
+    extendBorrow,
+    addBookToBorrow,
+    returnPartialBook
 
 }
