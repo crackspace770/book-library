@@ -2,46 +2,75 @@ const BookModel = require("../model/book-model");
 
 const getAllBook = async (req, res) => {
 
-    try{
+    const page = Number(req.body.page) || 1;
+    const limit = Number(req.body.limit) || 10;
 
-        const [data] = await BookModel.getAllBook();
+    const offset = (page - 1) * limit;
+
+    try {
+
+        const [
+            [countRows],
+            [data]
+        ] = await Promise.all([
+            BookModel.countBooks(),
+            BookModel.getAllBook(limit, offset)
+        ]);
+
+        if (data.length === 0) {
+
+            return res.status(404).json({
+                success: false,
+                message: "No books found"
+            });
+
+        }
 
         data.forEach(book => {
 
-        book.authors = book.authors
-            ? book.authors.split(",")
-            : [];
+            book.authors = book.authors
+                ? book.authors.split(",")
+                : [];
 
-        book.genres = book.genres
-            ? book.genres.split(",")
-            : [];
+            book.genres = book.genres
+                ? book.genres.split(",")
+                : [];
 
         });
 
-        res.status(200).json({
+        const totalData = countRows[0].total;
+
+        return res.status(200).json({
+
             success: true,
             message: "Get all books",
-            data: data
+
+            pagination: {
+
+                page,
+                limit,
+                totalData,
+                totalPage: Math.ceil(totalData / limit)
+
+            },
+
+            data
+
         });
 
+    } catch (err) {
 
-        if(data.length === 0) {
-            res.status(404).json({
-                success: false,
-                message: "No books found"
-            })
-        }
+        return res.status(500).json({
 
-
-    }catch(err){
-        res.status(500).json({
             success: false,
             message: "Error while getting all books",
             error: err.message
-        })
+
+        });
+
     }
 
-}
+};
 
 const getBookById = async (req, res) => {
 
@@ -69,11 +98,25 @@ const getBookById = async (req, res) => {
         const book = data[0];
 
          book.authors = book.authors
-            ? book.authors.split(",")
+            ? book.authors.split(",").map(item => {
+                const [id_author, name_author] = item.split("|");
+
+                return {
+                    id_author: Number(id_author),
+                    name_author
+                };
+            })
             : [];
 
         book.genres = book.genres
-            ? book.genres.split(",")
+            ? book.genres.split(",").map(item => {
+                const [genre_id, name_genre] = item.split("|");
+
+                return {
+                    genre_id: Number(genre_id),
+                    name_genre
+                };
+            })
             : [];
 
             res.status(200).json({
@@ -239,7 +282,7 @@ const updateBook = async (req, res) =>{
         stock == null || 
         !pages || 
         !authorIds || 
-        !genres) {
+        !genreIds) {
         return res.status(400).json({
             success: false,
             message: "ID, title, publisherId, publishedYear, isbn, stock, and pages are required"
@@ -329,6 +372,36 @@ const updateBook = async (req, res) =>{
 
 }
 
+const deleteBook = async (req, res) =>{
+
+    const {id} = req.body;
+
+    if(!id) {
+        return res.status(400).json({
+            success: false,
+            message: "Book ID is required"
+        })
+    }
+
+    try{
+
+        await BookModel.deleteBook(id);
+
+        return res.status(200).json({
+            success: true,
+            message: "Book deleted successfully"
+        });
+
+    }catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "Error while deleting book",
+            error: err.message
+        })
+    }
+
+}
+
 //filtering
 
 const getBookByPublisher = async (req, res) =>{
@@ -384,6 +457,8 @@ const getBookByPublisher = async (req, res) =>{
     }
 
 }
+
+
 
 const getBookByGenre = async (req, res) =>{
 
@@ -449,6 +524,7 @@ module.exports = {
     getBookById,
     addBook,
     updateBook,
+    deleteBook,
     getBookByPublisher,
     getBookByGenre
 

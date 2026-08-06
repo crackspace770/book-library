@@ -66,6 +66,18 @@ const updateBook = (id, body) =>{
 
 }
 
+//delete book
+const deleteBook = (bookId) =>{
+
+    const SQLQuery = `
+        DELETE FROM book
+        WHERE id_book = ?
+    `;
+
+    return dbPool.execute(SQLQuery, [bookId]);
+
+}
+
 //delete book author
 const deleteBookAuthor = (bookId) =>{
 
@@ -191,12 +203,29 @@ const getBookByISBN = (isbn) => {
 
 //filtering
 
-const getAllBook = () => {
+const getAllBook = (limit, offset) => {
 
-   const SQLQuery = `
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const SQLQuery = `
         ${bookQuery.BOOK_SELECT_QUERY}
 
         ${bookQuery.BOOK_GROUP_BY}
+
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.query(SQLQuery);
+
+}
+
+const countBooks = () => {
+
+    const SQLQuery = `
+        SELECT COUNT(*) AS total
+        FROM book
     `;
 
     return dbPool.execute(SQLQuery);
@@ -247,10 +276,12 @@ const getBookByGenre = (genreId) => {
 
 module.exports = {
     getAllBook,
+    countBooks,
     getBookById,
     addBook,
-
     updateBook,
+    deleteBook,
+
     deleteBookAuthor,
     deleteBookGenre,
     checkBookByID,

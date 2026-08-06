@@ -16,8 +16,15 @@ const BOOK_SELECT_QUERY = `
         p.code_publisher,
         p.name_publisher,
 
-        GROUP_CONCAT(DISTINCT a.name_author) AS authors,
-        GROUP_CONCAT(DISTINCT g.name_genre) AS genres
+        GROUP_CONCAT(
+            DISTINCT CONCAT(a.id_author, '|', a.name_author)
+            ORDER BY a.id_author
+        ) AS authors,
+
+        GROUP_CONCAT(
+            DISTINCT CONCAT(g.genre_id, '|', g.name_genre)
+            ORDER BY g.genre_id
+        ) AS genres
 
     FROM book b
 

@@ -8,12 +8,14 @@ const bookRoutes = require("./routes/book-route.js");
 const dropdownRoutes = require("./routes/dropdown-route.js");
 const borrowRoutes = require("./routes/borrow-routes.js");
 const dashboardRoutes = require("./routes/dashboard-route.js");
-
 const middlewareLogRequest = require("./middleware/logs.js");
 const upload = require("./middleware/multer.js");
+const cors = require("cors");
 
 
 const app = express();
+
+app.use(cors());
 
 app.use(middlewareLogRequest);
 app.use(express.json());
@@ -35,14 +37,16 @@ app.use('/upload', upload.single('image'), (req, res) => {
 });
 
 
-app.use( (err, req, res, next) => {
+app.use((err, req, res, next) => {
 
-  console.error(err.stack);
-  res.json({
+  console.error(err);
+
+  res.status(500).json({
+    success: false,
     message: "Something went wrong!",
     error: err.message
-  })
-  res.status(500).json({ error: 'Something went wrong!' });
+  });
+
 });
 
 

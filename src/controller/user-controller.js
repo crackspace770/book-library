@@ -1,37 +1,80 @@
 const UserModel = require("../model/user-model.js");
 const bcrypt = require('bcrypt');
+const { generateToken } = require("../config/jwt");
 
 const getAllUser = async (req, res) => {
 
-    try{
-    const [data] = await UserModel.getAllUsers();
+    console.log('Request body:', req.body);
 
-        
-    if(data.length === 0) {
-        return res.status(404).json({
-            success: false,
-            message: "No users found"
-        })
-    }
+    const page = Number(req.body.page) || 1;
+    const limit = Number(req.body.limit) || 10;
+    const keyword = req.body.keyword?.trim() || "";
 
-    return res.status(200).json({ 
-        success: true,
-        message: "Get all users",
-        data: data
-    });
+    const offset = (page - 1) * limit;
 
+    try {
 
-    }catch(err){
+        let data;
+        let totalData;
+
+        if (keyword === "") {
+
+            const [
+                [countRows],
+                [rows]
+            ] = await Promise.all([
+                UserModel.countUsers(),
+                UserModel.getAllUsers(limit, offset)
+            ]);
+
+            totalData = countRows[0].total;
+            data = rows;
+
+        } else {
+
+            const [
+                [countRows],
+                [rows]
+            ] = await Promise.all([
+                UserModel.countSearchUsers(keyword),
+                UserModel.searchUsers(keyword, limit, offset)
+            ]);
+
+            totalData = countRows[0].total;
+            data = rows;
+
+        }
+
+        if (data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No users found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Get all users",
+            pagination: {
+                page,
+                limit,
+                totalData,
+                totalPage: Math.ceil(totalData / limit)
+            },
+            data
+        });
+
+    } catch (err) {
+
         return res.status(500).json({
             success: false,
-            message: "Error while getting all users",
+            message: "Error while getting users",
             error: err.message
-        })
+        });
 
     }
- 
-  
-}
+
+};
 
 const getUserById = async (req, res) =>{
 
@@ -113,16 +156,27 @@ const loginUser = async (req, res) =>{
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Login user successfully",
-      data: { 
+    const token = generateToken({
+      id: user.id_user,
+      name: user.name,
+      email: user.email,
+      level: user.id_user_level,
+      group: user.id_user_group
+    });
+
+   return res.status(200).json({
+    success: true,
+    message: "Login user successfully",
+    token,
+    data: {
         id: user.id_user,
         name: user.name,
         email: user.email,
-        address: user.address
-      }
-    });
+        address: user.address,
+        idUserLevel: user.id_user_level,
+        idUserGroup: user.id_user_group
+    }
+})
 
     
     
@@ -300,78 +354,97 @@ const getUserGroup = async (req, res) => {
 
 const updateUser = async (req, res) => {
 
-    const { id, name, email, address, idUserLevel, idUserGroup } = req.body;
+    const {
+        id_user,
+        name,
+        email,
+        address,
+        idUserLevel,
+        idUserGroup
+    } = req.body;
 
-     if(!id) {
+    if (!id_user) {
         return res.status(400).json({
-          success: false,
-          message: "User ID is required"
+            success: false,
+            message: "User ID is required"
         });
-      }
+    }
 
     try {
 
-        await UserModel.updateUser({ name, email, address, idUserLevel, idUserGroup }, id);
+        await UserModel.updateUser(
+            {
+                name,
+                email,
+                address,
+                idUserLevel,
+                idUserGroup
+            },
+            id_user
+        );
+
         return res.status(200).json({
-          success: true,
-          message: "Update user successfully",
-          data: {
-            id,
-            name,
-            email,
-            address,
-            idUserLevel,
-            idUserGroup
-          }
-      });
+            success: true,
+            message: "Update user successfully",
+            data: {
+                id_user,
+                name,
+                email,
+                address,
+                idUserLevel,
+                idUserGroup
+            }
+        });
 
-     
+    } catch (err) {
 
-    } catch(err){
-      return res.status(500).json({
-        success: false,
-        message: "Error while updating user",
-        error: err.message
-      })
+        return res.status(500).json({
+            success: false,
+            message: "Error while updating user",
+            error: err.message
+        });
 
     }
 
-  
 };
 
 const deleteUser = async (req, res) => {
-  const {id} = req.body;
 
-   if(!id) {
-      return res.status(400).json({
-        success: false,
-        message: "User ID is required"
-      });
+    const { id_user } = req.body;
+
+     console.log("id_user =", id_user);
+
+    if (!id_user) {
+        return res.status(400).json({
+            success: false,
+            message: "User ID is required"
+        });
     }
 
+    try {
 
-  try{
+        await UserModel.deleteUser(id_user);
 
-    await UserModel.deleteUser(id);
+        return res.status(200).json({
+            success: true,
+            message: "Delete user successfully",
+            data: {
+                id_user
+            }
+        });
 
-    return res.status(200).json({
-      success: true,
-      message: "Delete user successfully",
-      data: {
-        id
-      }
-    });
+    } catch (err) {
 
-   
-  }catch(err){
-    return res.status(500).json({
-      success: false,
-      message: "Error while deleting user",
-      error: err.message
-    });
+        return res.status(500).json({
+            success: false,
+            message: "Error while deleting user",
+            error: err.message
+        });
 
-  }
-}
+    }
+
+};
+
 
 module.exports = {
   getAllUser,

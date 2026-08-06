@@ -131,7 +131,7 @@ const getBorrowByIdUser = async (req, res) => {
     if (!id) {
         return res.status(400).json({
             success: false,
-            message: "Borrow ID is required"
+            message: "User ID is required"
         });
     }
 
@@ -139,48 +139,50 @@ const getBorrowByIdUser = async (req, res) => {
 
         const [data] = await BorrowModel.selectBorrowByIdUser(id);
 
-        if (data.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: "Borrow not found"
-            });
-        }
+       if (data.length === 0) {
+    return res.status(404).json({
+        success: false,
+        message: "No borrow history found for this user"
+    });
+}
 
-        const borrow = data[0];
+       data.forEach(item => {
 
-        borrow.book_ids = borrow.book_ids
-            ? borrow.book_ids.split(",").map(Number)
-            : [];
+    item.book_ids = item.book_ids
+        ? item.book_ids.split(",").map(Number)
+        : [];
 
-        borrow.book_codes = borrow.book_codes
-            ? borrow.book_codes.split(",")
-            : [];
+    item.book_codes = item.book_codes
+        ? item.book_codes.split(",")
+        : [];
 
-        borrow.book_titles = borrow.book_titles
-            ? borrow.book_titles.split(",")
-            : [];
+    item.book_titles = item.book_titles
+        ? item.book_titles.split(",")
+        : [];
 
-        borrow.book_covers = borrow.book_covers
-            ? borrow.book_covers.split(",")
-            : [];
+    item.book_covers = item.book_covers
+        ? item.book_covers.split(",")
+        : [];
 
-        borrow.book_isbns = borrow.book_isbns
-            ? borrow.book_isbns.split(",")
-            : [];
+    item.book_isbns = item.book_isbns
+        ? item.book_isbns.split(",")
+        : [];
 
-        return res.status(200).json({
-            success: true,
-            message: "Get borrow by ID",
-            data: borrow
+    });
+
+    return res.status(200).json({
+        success: true,
+        message: "Get borrow by User ID",
+        data
         });
 
     } catch (err) {
 
-        return res.status(500).json({
-            success: false,
-            message: "Error getting borrow by ID",
-            error: err.message
-        });
+       return res.status(500).json({
+    success: false,
+    message: "Error getting borrow by User ID",
+    error: err.message
+});
 
     }
 

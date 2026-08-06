@@ -1,12 +1,50 @@
 const dbPool = require("../config/database.js");
 
-const getAllUsers = () =>{
+const getAllUsers = (limit, offset) => {
 
-    const SQLQuery = 'SELECT * FROM users';
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const SQLQuery = `
+        SELECT *
+        FROM users
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.query(SQLQuery);
+
+};
+
+const countSearchUsers = (keyword) => {
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT COUNT(*) AS total
+        FROM users
+        WHERE
+            name LIKE ?
+            OR email LIKE ?
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        search,
+        search
+    ]);
+
+}
+
+const countUsers = () => {
+
+    const SQLQuery = `
+        SELECT COUNT(*) AS total
+        FROM users
+    `;
 
     return dbPool.execute(SQLQuery);
 
-}
+};
 
 const getUserById = (idUser) => {
   const SQLQuery = 'SELECT * FROM users WHERE id_user = ?';
@@ -103,10 +141,39 @@ const deleteUser = (idUser) => {
   return dbPool.execute(SQLQuery, [idUser]);
 }
 
+const searchUsers = (keyword, limit, offset) => {
+
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT *
+        FROM users
+        WHERE
+            name LIKE ?
+            OR email LIKE ?
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.query(SQLQuery, [
+        search,
+        search
+    ]);
+
+}
+
+
+
 
 
 module.exports = {
   loginUser,
+  countUsers,
+  searchUsers,
+  countSearchUsers,
   getUserById,
   getAllUsers,
   getUserLevel,

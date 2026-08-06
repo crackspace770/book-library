@@ -37,7 +37,7 @@ const getDashboard = async (req, res) => {
             data: {
                 totalUsers: users[0].total,
                 totalBooks: books[0].total,
-                availableBooks: availableBooks[0].total ?? 0,
+                availableBooks: Number(availableBooks[0].total) || 0,
                 borrowedBooks: borrowedBooks[0].total,
                 activeBorrow: activeBorrow[0].total,
                 returnedBorrow: returnedBorrow[0].total,
