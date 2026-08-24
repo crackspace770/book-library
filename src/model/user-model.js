@@ -16,6 +16,8 @@ const getAllUsers = (limit, offset) => {
 
 };
 
+
+
 const countSearchUsers = (keyword) => {
 
     const search = `%${keyword}%`;
@@ -35,6 +37,29 @@ const countSearchUsers = (keyword) => {
 
 }
 
+const countSearchUsersMembers = (keyword) => {
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT COUNT(*) AS total
+        FROM users
+        WHERE
+            id_user_level = 4
+            AND(
+            name LIKE ?
+            OR email LIKE ?
+            )
+            
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        search,
+        search
+    ]);
+
+}
+
 const countUsers = () => {
 
     const SQLQuery = `
@@ -44,6 +69,35 @@ const countUsers = () => {
 
     return dbPool.execute(SQLQuery);
 
+};
+
+
+const getUsersMember = (limit, offset) => {
+
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const SQLQuery = `
+        SELECT *
+        FROM users
+        where id_user_level = 4
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.query(SQLQuery);
+
+};
+
+const countUsersMember = () => {
+
+    const SQLQuery = `
+        SELECT COUNT(*) AS total
+        FROM users
+        WHERE id_user_level = 4
+    `;
+
+    return dbPool.execute(SQLQuery);
 };
 
 const getUserById = (idUser) => {
@@ -165,6 +219,34 @@ const searchUsers = (keyword, limit, offset) => {
 
 }
 
+const searchUsersMembers = (keyword, limit, offset) => {
+
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT *
+        FROM users
+        WHERE
+            id_user_level = 4
+            AND(
+            name LIKE ?
+            OR email LIKE ?
+            )
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.query(SQLQuery, [
+        search,
+        search
+    ]);
+
+}
+
+
 
 
 
@@ -174,6 +256,13 @@ module.exports = {
   countUsers,
   searchUsers,
   countSearchUsers,
+  countSearchUsersMembers,
+
+  searchUsersMembers,
+
+  getUsersMember,
+  countUsersMember,
+
   getUserById,
   getAllUsers,
   getUserLevel,

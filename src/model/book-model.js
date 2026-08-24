@@ -208,6 +208,7 @@ const getAllBook = (limit, offset) => {
     limit = Math.min(Math.max(1, Number(limit)), 100);
     offset = Math.max(0, Number(offset));
 
+
     const SQLQuery = `
         ${bookQuery.BOOK_SELECT_QUERY}
 
@@ -219,6 +220,61 @@ const getAllBook = (limit, offset) => {
 
     return dbPool.query(SQLQuery);
 
+}
+
+const searchBooks = (keyword, limit, offset) => {
+
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        ${bookQuery.BOOK_SELECT_QUERY}
+
+        WHERE
+            b.title LIKE ?
+            OR b.code_book LIKE ?
+            OR b.isbn LIKE ?
+            OR p.name_publisher LIKE ?
+            OR p.code_publisher LIKE ?
+
+        ${bookQuery.BOOK_GROUP_BY}
+
+        LIMIT ${limit}
+        OFFSET ${offset}
+        `;
+
+    return dbPool.execute(SQLQuery, [search, search, search, search, search]);
+
+}
+
+const countSearchBooks = (keyword) => {
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT COUNT(DISTINCT b.id_book) AS total
+        FROM book b
+
+        LEFT JOIN publisher p
+            ON b.id_publisher = p.id_publisher
+
+        WHERE
+            b.title LIKE ?
+            OR b.code_book LIKE ?
+            OR b.isbn LIKE ?
+            OR p.name_publisher LIKE ?
+            OR p.code_publisher LIKE ?
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        search,
+        search,
+        search,
+        search,
+        search
+    ]);
 }
 
 const countBooks = () => {
@@ -277,6 +333,10 @@ const getBookByGenre = (genreId) => {
 module.exports = {
     getAllBook,
     countBooks,
+
+    searchBooks,
+    countSearchBooks,
+    
     getBookById,
     addBook,
     updateBook,

@@ -15,6 +15,84 @@ const selectBorrow = () =>{
 }
 
 
+const getBorrowPagination = (limit, offset, keyword = "") => {
+
+    limit = Math.min(Math.max(1, Number(limit)), 100);
+    offset = Math.max(0, Number(offset));
+
+    keyword = String(keyword ?? "").trim();
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        ${borrowQuery.BORROW_SELECT}
+
+        WHERE
+            ? = ''
+            OR br.code_borrow LIKE ?
+            OR u.name LIKE ?
+            OR br.status LIKE ?
+            OR b.code_book LIKE ?
+            OR b.title LIKE ?
+
+        ${borrowQuery.BORROW_GROUP_BY}
+        ${borrowQuery.BORROW_ORDER_BY}
+
+        LIMIT ${limit}
+        OFFSET ${offset}
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        keyword,
+        search,
+        search,
+        search,
+        search,
+        search
+    ]);
+};
+
+const countBorrowPagination = (keyword = "") => {
+
+    keyword = String(keyword ?? "").trim();
+
+    const search = `%${keyword}%`;
+
+    const SQLQuery = `
+        SELECT COUNT(DISTINCT br.id_borrow) AS total
+
+        FROM borrow br
+
+        LEFT JOIN users u
+            ON br.id_user = u.id_user
+
+        LEFT JOIN borrow_detail bd
+            ON br.id_borrow = bd.id_borrow
+
+        LEFT JOIN book b
+            ON bd.id_book = b.id_book
+
+        WHERE
+            ? = ''
+            OR br.code_borrow LIKE ?
+            OR u.name LIKE ?
+            OR br.status LIKE ?
+            OR b.code_book LIKE ?
+            
+    `;
+
+    return dbPool.execute(SQLQuery, [
+        keyword,
+        search,
+        search,
+        search,
+        search
+        
+    ]);
+
+};
+
+
 const selectBorrowByIdBorrow = (idBorrow) =>{
     const SQLQuery = `
     ${borrowQuery.BORROW_SELECT}
@@ -301,6 +379,8 @@ module.exports = {
     increaseBookStock,
     returnBorrow,
 
+    getBorrowPagination,
+    countBorrowPagination,
 
     updateBorrowCode,
     addBorrowDetail,

@@ -23,6 +23,14 @@ router.post(
 );
 
 router.post(
+    "/get-borrow-pagination",
+    auth,
+    authorize([1,2], [1]),
+    upload.none(),
+    BorrowController.getBorrowPagination
+);
+
+router.post(
     "/get-borrow-by-idBorrow",
     auth,
     authorize([1,2], [1]),

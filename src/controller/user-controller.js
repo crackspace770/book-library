@@ -36,8 +36,83 @@ const getAllUser = async (req, res) => {
                 [countRows],
                 [rows]
             ] = await Promise.all([
-                UserModel.countSearchUsers(keyword),
+                UserModel.countSearchUsersMembers(keyword),
                 UserModel.searchUsers(keyword, limit, offset)
+            ]);
+
+            totalData = countRows[0].total;
+            data = rows;
+
+        }
+
+        if (data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No users found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Get all users",
+            pagination: {
+                page,
+                limit,
+                totalData,
+                totalPage: Math.ceil(totalData / limit)
+            },
+            data
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+            success: false,
+            message: "Error while getting users",
+            error: err.message
+        });
+
+    }
+
+};
+
+
+const getAllUserMember = async (req, res) => {
+
+    console.log('Request body:', req.body);
+
+    const page = Number(req.body.page) || 1;
+    const limit = Number(req.body.limit) || 10;
+    const keyword = req.body.keyword?.trim() || "";
+
+    const offset = (page - 1) * limit;
+
+    try {
+
+        let data;
+        let totalData;
+
+        if (keyword === "") {
+
+            const [
+                [countRows],
+                [rows]
+            ] = await Promise.all([
+                UserModel.countUsersMember(),
+                UserModel.getUsersMember(limit, offset)
+            ]);
+
+            totalData = countRows[0].total;
+            data = rows;
+
+        } else {
+
+            const [
+                [countRows],
+                [rows]
+            ] = await Promise.all([
+                UserModel.countSearchUsersMembers(keyword),
+                UserModel.searchUsersMembers(keyword, limit, offset)
             ]);
 
             totalData = countRows[0].total;
@@ -448,6 +523,8 @@ const deleteUser = async (req, res) => {
 
 module.exports = {
   getAllUser,
+  getAllUserMember,
+
   getUserById,
   loginUser,
   createUser,

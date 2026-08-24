@@ -62,11 +62,104 @@ const getBorrow = async (req, res) =>{
 
 }
 
+const getBorrowPagination = async (req, res) => {
+
+    const page = Number(req.body.page) || 1;
+    const limit = Number(req.body.limit) || 10;
+    const keyword = String(req.body.keyword ?? "").trim();
+
+    const offset = (page - 1) * limit;
+
+    try {
+
+        const [
+            [countRows],
+            [data]
+        ] = await Promise.all([
+
+            BorrowModel.countBorrowPagination(keyword),
+
+            BorrowModel.getBorrowPagination(
+                limit,
+                offset,
+                keyword
+            )
+
+        ]);
+
+        const totalData = countRows[0].total;
+
+        if (data.length === 0) {
+
+            return res.status(404).json({
+                success: false,
+                message: "No borrow transactions found"
+            });
+
+        }
+
+        data.forEach(borrow => {
+
+            borrow.book_ids = borrow.book_ids
+                ? borrow.book_ids.split(",").map(Number)
+                : [];
+
+            borrow.book_codes = borrow.book_codes
+                ? borrow.book_codes.split(",")
+                : [];
+
+            borrow.book_titles = borrow.book_titles
+                ? borrow.book_titles.split(",")
+                : [];
+
+            borrow.book_covers = borrow.book_covers
+                ? borrow.book_covers.split(",")
+                : [];
+
+            borrow.book_isbns = borrow.book_isbns
+                ? borrow.book_isbns.split(",")
+                : [];
+
+        });
+
+        return res.status(200).json({
+
+            success: true,
+
+            message: "Get borrow transactions",
+
+            pagination: {
+                page,
+                limit,
+                totalData,
+                totalPage: Math.ceil(totalData / limit)
+            },
+
+            data
+
+        });
+
+    } catch (err) {
+
+        return res.status(500).json({
+
+            success: false,
+
+            message: "Error while getting borrow transactions",
+
+            error: err.message
+
+        });
+
+    }
+
+};
+
 const getBorrowByIdBorrow = async (req, res) => {
 
-    const { id } = req.body;
+    const { id_borrow } = req.body;
 
-    if (!id) {
+    if (!id_borrow) {
         return res.status(400).json({
             success: false,
             message: "Borrow ID is required"
@@ -75,7 +168,7 @@ const getBorrowByIdBorrow = async (req, res) => {
 
     try {
 
-        const [data] = await BorrowModel.selectBorrowByIdBorrow(id);
+        const [data] = await BorrowModel.selectBorrowByIdBorrow(id_borrow);
 
         if (data.length === 0) {
             return res.status(404).json({
@@ -126,9 +219,9 @@ const getBorrowByIdBorrow = async (req, res) => {
 
 const getBorrowByIdUser = async (req, res) => {
 
-    const { id } = req.body;
+    const { id_user } = req.body;
 
-    if (!id) {
+    if (!id_user) {
         return res.status(400).json({
             success: false,
             message: "User ID is required"
@@ -137,14 +230,14 @@ const getBorrowByIdUser = async (req, res) => {
 
     try {
 
-        const [data] = await BorrowModel.selectBorrowByIdUser(id);
+        const [data] = await BorrowModel.selectBorrowByIdUser(id_user);
 
-       if (data.length === 0) {
-    return res.status(404).json({
-        success: false,
-        message: "No borrow history found for this user"
-    });
-}
+            if (data.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No borrow history found for this user"
+            });
+        }
 
        data.forEach(item => {
 
@@ -613,6 +706,8 @@ const returnPartialBook = async (req, res) => {
 
 module.exports = {
     getBorrow,
+    getBorrowPagination,
+
     getBorrowByIdBorrow,
     getBorrowByIdUser,
     addBorrow,

@@ -4,18 +4,42 @@ const getAllBook = async (req, res) => {
 
     const page = Number(req.body.page) || 1;
     const limit = Number(req.body.limit) || 10;
+    const keyword = req.body.keyword?.trim() || "";
 
     const offset = (page - 1) * limit;
 
     try {
 
-        const [
-            [countRows],
-            [data]
-        ] = await Promise.all([
-            BookModel.countBooks(),
-            BookModel.getAllBook(limit, offset)
-        ]);
+        let data;
+        let countRows;
+
+        if (keyword === "") {
+
+            const [
+                [countResult],
+                [rows]
+            ] = await Promise.all([
+                BookModel.countBooks(),
+                BookModel.getAllBook(limit, offset)
+            ]);
+
+            totalData = countResult[0].total;
+            data = rows;
+
+        } else {
+
+            const [
+                [countResult],
+                [rows]
+            ] = await Promise.all([
+                BookModel.countSearchBooks(keyword),
+                BookModel.searchBooks(keyword, limit, offset)
+            ]);
+
+            totalData = countResult[0].total;
+            data = rows;
+
+        }
 
         if (data.length === 0) {
 
@@ -38,7 +62,7 @@ const getAllBook = async (req, res) => {
 
         });
 
-        const totalData = countRows[0].total;
+        //const totalData = countRows[0].total;
 
         return res.status(200).json({
 

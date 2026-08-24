@@ -6,6 +6,7 @@ const authorize = require("../middleware/auth-role.js");
 const auth = require("../middleware/auth.js");
 
 router.post("/get-all-users", upload.none(), auth, authorize([1, 2], [1]), UserController.getAllUser);
+router.post("/get-all-members", upload.none(),auth, authorize([1, 2], [1]), UserController.getAllUserMember);
 
 router.post("/get-user-detail",upload.none(), UserController.getUserById);
 
